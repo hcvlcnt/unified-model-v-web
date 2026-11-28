@@ -4,7 +4,7 @@
 
 **Classificador binário multimodal (`BENIGN` vs `MALICIOUS`) para detecção de domínios maliciosos em tempo real, unindo embeddings de metadados DNS (DistilBERT) e atributos léxicos/infraestruturais (MLP) em um único grafo exportável.**
 
-[![CI](https://github.com/hcvlcnt/unified-model/actions/workflows/ci.yml/badge.svg)](./.github/workflows/ci.yml)
+[![CI](https://github.com/hcvlcnt/unified-model-v-web/actions/workflows/ci.yml/badge.svg)](./.github/workflows/ci.yml)
 [![Python 3.11](https://img.shields.io/badge/Python-3.10%E2%80%933.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![TensorFlow 2.16](https://img.shields.io/badge/TensorFlow-2.16.1-FF6F00?logo=tensorflow&logoColor=white)](https://www.tensorflow.org/)
 [![HuggingFace Transformers](https://img.shields.io/badge/DistilBERT-Transformers-FFD21E?logo=huggingface&logoColor=black)](https://huggingface.co/distilbert/distilbert-base-uncased)

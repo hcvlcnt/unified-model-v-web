@@ -4,7 +4,7 @@
 
 **Real-time, privacy-preserving multimodal classifier (`BENIGN` vs `MALICIOUS`) for DNS threat detection, fusing DistilBERT metadata embeddings and a 26-feature Tabular MLP into a single deployable TensorFlow / ONNX graph.**
 
-[![CI](https://github.com/hcvlcnt/unified-model/actions/workflows/ci.yml/badge.svg)](./.github/workflows/ci.yml)
+[![CI](https://github.com/hcvlcnt/unified-model-v-web/actions/workflows/ci.yml/badge.svg)](./.github/workflows/ci.yml)
 [![Python 3.11](https://img.shields.io/badge/Python-3.10%E2%80%933.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![TensorFlow 2.16](https://img.shields.io/badge/TensorFlow-2.16.1-FF6F00?logo=tensorflow&logoColor=white)](https://www.tensorflow.org/)
 [![HuggingFace Transformers](https://img.shields.io/badge/DistilBERT-Transformers-FFD21E?logo=huggingface&logoColor=black)](https://huggingface.co/distilbert/distilbert-base-uncased)
@@ -249,7 +249,7 @@ python -m unittest discover -s tests -v
 ## 📁 Project Structure
 
 ```text
-unified-model/
+unified-model-v-web/
 ├── .github/workflows/ci.yml   # Automated backend unit tests & frontend build CI
 ├── artifacts/v1/              # Exported model artifacts (SavedModel, tokenizer, scaler.json, metrics.json)
 ├── data/raw/                  # Raw benchmark dataset (BenignAndMaliciousDataset.csv)
