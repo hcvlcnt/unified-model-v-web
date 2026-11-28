@@ -5,6 +5,7 @@
 **Classificador binário multimodal (`BENIGN` vs `MALICIOUS`) para detecção de domínios maliciosos em tempo real, unindo embeddings de metadados DNS (DistilBERT) e atributos léxicos/infraestruturais (MLP) em um único grafo exportável.**
 
 [![CI](https://github.com/hcvlcnt/unified-model-v-web/actions/workflows/ci.yml/badge.svg)](./.github/workflows/ci.yml)
+[![HuggingFace Model Hub](https://img.shields.io/badge/%F0%9F%A4%97%20Model%20Hub-cavalcant%2Funified--dns--classifier-FFD21E)](https://huggingface.co/cavalcant/unified-dns-classifier)
 [![Python 3.11](https://img.shields.io/badge/Python-3.10%E2%80%933.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![TensorFlow 2.16](https://img.shields.io/badge/TensorFlow-2.16.1-FF6F00?logo=tensorflow&logoColor=white)](https://www.tensorflow.org/)
 [![HuggingFace Transformers](https://img.shields.io/badge/DistilBERT-Transformers-FFD21E?logo=huggingface&logoColor=black)](https://huggingface.co/distilbert/distilbert-base-uncased)
@@ -117,12 +118,12 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 1. Subir a API + Console Web (usando `artifacts/v1`)
+### 1. Subir a API + Console Web (Auto-Download via Hugging Face Hub)
 
-O repositório já inclui o build de produção do frontend em `frontend/dist/`. Basta iniciar o Uvicorn:
+O repositório já inclui o build de produção do frontend em `frontend/dist/`. Caso `artifacts/v1` não exista localmente, o `UnifiedPredictor` baixa automaticamente os pesos treinados de **[`cavalcant/unified-dns-classifier`](https://huggingface.co/cavalcant/unified-dns-classifier)** na primeira inicialização:
 
 ```bash
-MODEL_DIR=artifacts/v1 uvicorn src.api:app --host 0.0.0.0 --port 8000
+uvicorn src.api:app --host 0.0.0.0 --port 8000
 ```
 
 Acesse **`http://localhost:8000`** no navegador para abrir o Console Multimodal.

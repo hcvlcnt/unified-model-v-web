@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import time
 from pathlib import Path
 from typing import Any, Mapping, Sequence
@@ -10,7 +11,7 @@ from typing import Any, Mapping, Sequence
 import numpy as np
 from transformers import AutoTokenizer
 
-from src.config import DEFAULT_ARTIFACTS_DIR, ID_TO_LABEL
+from src.config import DEFAULT_ARTIFACTS_DIR, DEFAULT_HF_REPO_ID, ID_TO_LABEL
 from src.features import (
     TabularPreprocessor,
     extract_lexical_features,
@@ -22,12 +23,39 @@ from src.features import (
 class UnifiedPredictor:
     """Loads exported artifacts and runs single or batched DNS classification."""
 
-    def __init__(self, artifacts_dir: str | Path = DEFAULT_ARTIFACTS_DIR, use_onnx: bool = False) -> None:
+    def __init__(
+        self,
+        artifacts_dir: str | Path = DEFAULT_ARTIFACTS_DIR,
+        use_onnx: bool = False,
+        hf_repo_id: str | None = None,
+        auto_download: bool = True,
+    ) -> None:
         self.artifacts_dir = Path(artifacts_dir)
         metadata_path = self.artifacts_dir / "metadata.json"
         if not metadata_path.exists():
+            resolved_repo = (
+                hf_repo_id if hf_repo_id is not None else os.environ.get("HF_REPO_ID", DEFAULT_HF_REPO_ID)
+            ).strip()
+            if auto_download and resolved_repo:
+                try:
+                    from src.hub import download_artifacts
+
+                    print(
+                        f"Local artifacts not found at '{self.artifacts_dir}'. "
+                        f"Downloading from Hugging Face Hub '{resolved_repo}'..."
+                    )
+                    download_artifacts(target_dir=self.artifacts_dir, repo_id=resolved_repo)
+                except Exception as exc:
+                    raise FileNotFoundError(
+                        f"Artifacts not found at '{self.artifacts_dir}' and auto-download from "
+                        f"'{resolved_repo}' failed ({exc}). Run `python -m src.hub download` or "
+                        "`python -m src.train`."
+                    ) from exc
+
+        if not metadata_path.exists():
             raise FileNotFoundError(
-                f"Artifacts not found at '{self.artifacts_dir}'. Run `python -m src.train` first."
+                f"Artifacts not found at '{self.artifacts_dir}'. Run `python -m src.hub download` "
+                "or `python -m src.train` first."
             )
 
         self.metadata = json.loads(metadata_path.read_text(encoding="utf-8"))

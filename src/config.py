@@ -5,6 +5,7 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_RAW_DATA_PATH = PROJECT_ROOT / "data" / "raw" / "BenignAndMaliciousDataset.csv"
 DEFAULT_ARTIFACTS_DIR = PROJECT_ROOT / "artifacts" / "v1"
+DEFAULT_HF_REPO_ID = "cavalcant/unified-dns-classifier"
 
 TARGET_COLUMN = "Class"
 ID_TO_LABEL = {0: "BENIGN", 1: "MALICIOUS"}

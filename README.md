@@ -5,6 +5,7 @@
 **Real-time, privacy-preserving multimodal classifier (`BENIGN` vs `MALICIOUS`) for DNS threat detection, fusing DistilBERT metadata embeddings and a 26-feature Tabular MLP into a single deployable TensorFlow / ONNX graph.**
 
 [![CI](https://github.com/hcvlcnt/unified-model-v-web/actions/workflows/ci.yml/badge.svg)](./.github/workflows/ci.yml)
+[![HuggingFace Model Hub](https://img.shields.io/badge/%F0%9F%A4%97%20Model%20Hub-cavalcant%2Funified--dns--classifier-FFD21E)](https://huggingface.co/cavalcant/unified-dns-classifier)
 [![Python 3.11](https://img.shields.io/badge/Python-3.10%E2%80%933.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![TensorFlow 2.16](https://img.shields.io/badge/TensorFlow-2.16.1-FF6F00?logo=tensorflow&logoColor=white)](https://www.tensorflow.org/)
 [![HuggingFace Transformers](https://img.shields.io/badge/DistilBERT-Transformers-FFD21E?logo=huggingface&logoColor=black)](https://huggingface.co/distilbert/distilbert-base-uncased)
@@ -117,15 +118,24 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 1. Start the API + Web Console (using `artifacts/v1`)
+### 1. Start the API + Web Console (Auto-Downloads Weights from Hugging Face Hub)
 
-The repository ships with the pre-built React production bundle in `frontend/dist/`. Start Uvicorn once model artifacts are available in `artifacts/v1`:
+The repository ships with the pre-built React production bundle in `frontend/dist/`. If `artifacts/v1` is not present locally, `UnifiedPredictor` automatically downloads the trained model bundle from **[`cavalcant/unified-dns-classifier`](https://huggingface.co/cavalcant/unified-dns-classifier)** on first startup:
 
 ```bash
-MODEL_DIR=artifacts/v1 uvicorn src.api:app --host 0.0.0.0 --port 8000
+uvicorn src.api:app --host 0.0.0.0 --port 8000
 ```
 
 Open **`http://localhost:8000`** in your browser to launch the Multimodal Console.
+
+> **Pre-download or publish artifacts manually via CLI (optional):**
+> ```bash
+> # Download weights from Hugging Face Hub into artifacts/v1
+> python -m src.hub download --repo-id cavalcant/unified-dns-classifier --artifacts-dir artifacts/v1
+>
+> # Upload newly trained artifacts + auto-generated Model Card to Hugging Face Hub
+> python -m src.hub upload --repo-id cavalcant/unified-dns-classifier --artifacts-dir artifacts/v1
+> ```
 
 > **Frontend Development (optional):**
 > ```bash
@@ -171,7 +181,7 @@ docker run --rm \
   unified-dns-trainer --epochs 3 --batch-size 32 --output-dir /app/artifacts/v1
 ```
 
-2. Build and launch the production serving container (builds React UI + serves FastAPI):
+2. Build and launch the production serving container (builds React UI, pulls model weights from Hugging Face Hub, and serves FastAPI):
 
 ```bash
 docker build -t unified-dns-classifier:v1 .
@@ -264,7 +274,8 @@ unified-model-v-web/
 │   ├── data.py                # Leak-free stratified splitting and tf.data input pipelines
 │   ├── model.py               # build_unified_model (DistilBERT + Tabular MLP + Fusion Head)
 │   ├── train.py               # Training, evaluation, and SavedModel / ONNX export CLI
-│   ├── predict.py             # UnifiedPredictor (single, batch, and explainable trace inference)
+│   ├── hub.py                 # Hugging Face Hub upload/download CLI & Model Card generator
+│   ├── predict.py             # UnifiedPredictor (auto-download, single, batch & trace inference)
 │   ├── history.py             # HistoryStore (anonymized SQLite persistence)
 │   ├── api.py                 # FastAPI REST endpoints + Server-Sent Events (SSE)
 │   ├── enricher.py            # TTLCache, TopDomainsIndex, OfflineGeoIpEnricher & DnsEnricher
