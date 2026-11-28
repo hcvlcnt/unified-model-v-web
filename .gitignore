@@ -1,0 +1,10 @@
+/venvTCC
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+*.tsbuildinfo
+*.db
+artifacts/
+frontend/node_modules/

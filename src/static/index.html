@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Unified DNS Classifier — Interactive Multimodal Flow</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --panel: #0a0a0a;
+      --panel-alt: #141414;
+      --border: #262626;
+      --text: #f5f5f5;
+      --muted: #a3a3a3;
+      --accent: #ffffff;
+      /* Colors reserved exclusively for neural nodes and data flow */
+      --cyan: #38bdf8;
+      --amber: #f59e0b;
+      --violet: #a78bfa;
+      --emerald: #10b981;
+      --rose: #f43f5e;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(10, 10, 10, 0.92);
+      backdrop-filter: blur(8px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .title-wrap h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: #ffffff;
+    }
+    .title-wrap p {
+      margin: 3px 0 0;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      font-size: 0.75rem;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 0 6px rgba(255, 255, 255, 0.7);
+    }
+    .dot.offline {
+      background: #525252;
+      box-shadow: none;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 350px 1fr;
+      gap: 18px;
+      padding: 18px 24px 32px;
+      max-width: 1600px;
+      margin: 0 auto;
+    }
+    @media (max-width: 1100px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 0.92rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    .presets {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .preset-btn {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: 9px;
+      font-size: 0.78rem;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.15s, transform 0.1s;
+    }
+    .preset-btn:hover { border-color: #ffffff; transform: translateY(-1px); }
+    .preset-btn strong { display: block; font-size: 0.8rem; margin-bottom: 2px; color: #ffffff; }
+    .preset-btn span { color: var(--muted); font-size: 0.72rem; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .full { grid-column: 1 / -1; }
+    label {
+      display: block;
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    input[type="text"], input[type="number"], select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #050505;
+      color: var(--text);
+      font-size: 0.84rem;
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: #ffffff;
+    }
+
+    .checks {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 10px;
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 10px;
+      background: #050505;
+      border: 1px solid var(--border);
+    }
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.76rem;
+      color: var(--text);
+      cursor: pointer;
+      margin: 0;
+    }
+    .check-item input { accent-color: #ffffff; }
+
+    details {
+      margin-top: 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      background: #050505;
+    }
+    summary {
+      cursor: pointer;
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .primary-btn {
+      width: 100%;
+      margin-top: 14px;
+      padding: 11px 14px;
+      border: 1px solid #ffffff;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: #000000;
+      background: #ffffff;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .primary-btn:hover { background: #e5e5e5; }
+    .primary-btn:active { transform: scale(0.99); }
+    .primary-btn:disabled { opacity: 0.5; cursor: wait; }
+
+    .stage-column {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .ctrl-btn {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+    .ctrl-btn:hover { border-color: #ffffff; }
+    .ctrl-btn.active {
+      background: #ffffff;
+      border-color: #ffffff;
+      color: #000000;
+      font-weight: 600;
+    }
+
+    .steps-bar {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+      margin-top: 12px;
+    }
+    @media (max-width: 850px) {
+      .steps-bar { grid-template-columns: repeat(3, 1fr); }
+    }
+    .step-pill {
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: #050505;
+      font-size: 0.74rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .step-pill strong { display: block; font-size: 0.76rem; margin-bottom: 2px; color: #e5e5e5; }
+    .step-pill span { color: var(--muted); font-size: 0.7rem; }
+    .step-pill.active {
+      border-color: #ffffff;
+      background: #1a1a1a;
+      box-shadow: 0 0 12px rgba(255, 255, 255, 0.12);
+    }
+    .step-pill.done { border-color: #525252; }
+
+    .svg-wrap {
+      margin-top: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #030303;
+      overflow: hidden;
+      position: relative;
+    }
+    svg#netSvg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .step-banner {
+      margin-top: 10px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: #050505;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 0.84rem;
+    }
+    .step-banner .explain { color: #d4d4d4; }
+    .step-banner .explain strong { color: #ffffff; }
+
+    .verdict-pill {
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.86rem;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      border: 1px solid #404040;
+      background: #141414;
+      color: #ffffff;
+    }
+    .verdict-benign {
+      background: #ffffff;
+      color: #000000;
+      border-color: #ffffff;
+    }
+    .verdict-malign {
+      background: #171717;
+      color: #ffffff;
+      border-color: #ffffff;
+    }
+
+    .inspect-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr 0.85fr;
+      gap: 16px;
+    }
+    @media (max-width: 1250px) {
+      .inspect-grid { grid-template-columns: 1fr; }
+    }
+
+    .mono-box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.78rem;
+      padding: 10px;
+      border-radius: 9px;
+      background: #050505;
+      border: 1px solid var(--border);
+      word-break: break-word;
+      color: #e5e5e5;
+      margin-bottom: 10px;
+    }
+
+    .token-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      max-height: 190px;
+      overflow-y: auto;
+    }
+    .tok {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 8px;
+      border-radius: 7px;
+      font-size: 0.74rem;
+      font-family: ui-monospace, monospace;
+      background: #141414;
+      border: 1px solid #333333;
+      color: #f5f5f5;
+    }
+    .tok.special {
+      background: #ffffff;
+      border-color: #ffffff;
+      color: #000000;
+      font-weight: 700;
+    }
+    .tok.special small { color: #525252; }
+    .tok small { color: var(--muted); font-size: 0.66rem; }
+
+    .feat-bars {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 12px;
+      max-height: 240px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .feat-row { font-size: 0.72rem; }
+    .feat-head {
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+    .feat-head span:first-child { color: var(--text); }
+    .bar-bg {
+      height: 6px;
+      background: #050505;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .bar-fill {
+      height: 100%;
+      background: #ffffff;
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    .metrics-kpis {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .kpi {
+      background: #050505;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 10px;
+    }
+    .kpi span { display: block; font-size: 0.7rem; color: var(--muted); }
+    .kpi strong { font-size: 1rem; color: #ffffff; }
+
+    .cm-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.74rem;
+      text-align: center;
+    }
+    .cm-table th, .cm-table td {
+      border: 1px solid var(--border);
+      padding: 6px;
+    }
+    .cm-table th { color: var(--muted); background: #050505; font-weight: 600; }
+    .cm-diag { background: #1c1c1c; color: #ffffff; font-weight: 700; }
+    .cm-err { background: #0a0a0a; color: #737373; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title-wrap">
+      <h1>Unified DNS Classifier — Multimodal Flow Visualizer</h1>
+      <p>Interactive propagation from anonymized DNS input through DistilBERT + MLP fusion to final verdict</p>
+    </div>
+    <div class="badges">
+      <span class="badge" id="statusBadge"><span class="dot offline" id="statusDot"></span><span id="statusText">Connecting to API...</span></span>
+      <span class="badge" id="backboneBadge">DistilBERT + MLP</span>
+      <span class="badge">Domain &amp; IP omitted from Transformer</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="card">
+      <h2>1. Domain / DNS Log Input</h2>
+
+      <div class="presets">
+        <button class="preset-btn" type="button" onclick="applyPreset('benign')">
+          <strong>Corporate Benign</strong>
+          <span>google.com • AlexaDB • SPF</span>
+        </button>
+        <button class="preset-btn" type="button" onclick="applyPreset('phishing')">
+          <strong>Suspicious Phishing</strong>
+          <span>login-verify...online</span>
+        </button>
+        <button class="preset-btn" type="button" onclick="applyPreset('dga')">
+          <strong>High-Entropy DGA</strong>
+          <span>xk9q2m7p...top</span>
+        </button>
+        <button class="preset-btn" type="button" onclick="applyPreset('anonymous')">
+          <strong>Anonymous Log</strong>
+          <span>No raw domain</span>
+        </button>
+      </div>
+
+      <form id="predictForm" onsubmit="event.preventDefault(); runClassification();">
+        <div class="form-grid">
+          <div class="full">
+            <label for="domain">Domain (optional — parsed in RAM only for lexical features)</label>
+            <input id="domain" type="text" value="google.com" placeholder="e.g., login-verify-99.online" />
+          </div>
+          <div>
+            <label for="DNSRecordType">DNSRecordType</label>
+            <select id="DNSRecordType">
+              <option value="A">A</option>
+              <option value="CNAME">CNAME</option>
+              <option value="MX">MX</option>
+            </select>
+          </div>
+          <div>
+            <label for="TLD">TLD (fallback if no domain)</label>
+            <input id="TLD" type="text" value="com" />
+          </div>
+          <div>
+            <label for="CountryCode">CountryCode</label>
+            <input id="CountryCode" type="text" value="US" />
+          </div>
+          <div>
+            <label for="RegisteredCountry">RegisteredCountry</label>
+            <input id="RegisteredCountry" type="text" value="US" />
+          </div>
+          <div class="full">
+            <label for="RegisteredOrg">RegisteredOrg</label>
+            <input id="RegisteredOrg" type="text" value="GOOGLE" />
+          </div>
+          <div>
+            <label for="ASN">ASN</label>
+            <input id="ASN" type="number" step="1" value="15169" />
+          </div>
+          <div>
+            <label for="HttpResponseCode">HttpResponseCode</label>
+            <input id="HttpResponseCode" type="number" step="1" value="4" />
+          </div>
+        </div>
+
+        <div class="checks">
+          <label class="check-item"><input type="checkbox" id="DomainInAlexaDB" checked /> DomainInAlexaDB</label>
+          <label class="check-item"><input type="checkbox" id="MXDnsResponse" checked /> MXDnsResponse</label>
+          <label class="check-item"><input type="checkbox" id="TXTDnsResponse" checked /> TXTDnsResponse</label>
+          <label class="check-item"><input type="checkbox" id="HasSPFInfo" checked /> HasSPFInfo</label>
+          <label class="check-item"><input type="checkbox" id="HasDkimInfo" checked /> HasDkimInfo</label>
+          <label class="check-item"><input type="checkbox" id="HasDmarcInfo" checked /> HasDmarcInfo</label>
+          <label class="check-item"><input type="checkbox" id="IpReputation" /> IpReputation</label>
+          <label class="check-item"><input type="checkbox" id="DomainReputation" /> DomainReputation</label>
+          <label class="check-item"><input type="checkbox" id="CommonPorts" checked /> CommonPorts</label>
+        </div>
+
+        <details>
+          <summary>Manual lexical overrides (when domain is omitted)</summary>
+          <div class="form-grid" style="margin-top: 8px;">
+            <div><label for="CreationDate">CreationDate</label><input id="CreationDate" type="number" value="3" /></div>
+            <div><label for="LastUpdateDate">LastUpdateDate</label><input id="LastUpdateDate" type="number" value="2" /></div>
+            <div><label for="DomainLength">DomainLength</label><input id="DomainLength" type="number" value="19" /></div>
+            <div><label for="Entropy">Entropy</label><input id="Entropy" type="number" step="0.1" value="3" /></div>
+            <div><label for="ConsoantRatio">ConsoantRatio</label><input id="ConsoantRatio" type="number" step="0.05" value="0.5" /></div>
+            <div><label for="VowelRatio">VowelRatio</label><input id="VowelRatio" type="number" step="0.05" value="0.3" /></div>
+            <div><label for="ConsoantSequence">ConsoantSequence</label><input id="ConsoantSequence" type="number" value="2" /></div>
+            <div><label for="VowelSequence">VowelSequence</label><input id="VowelSequence" type="number" value="2" /></div>
+          </div>
+        </details>
+
+        <button class="primary-btn" id="runBtn" type="submit">▶ Classify &amp; Animate Graph</button>
+      </form>
+    </aside>
+
+    <section class="stage-column">
+      <div class="card">
+        <div class="toolbar">
+          <h2 style="margin:0;">2. Unified Architecture Propagation</h2>
+          <div class="controls">
+            <button class="ctrl-btn" type="button" onclick="prevStep()">◀ Step</button>
+            <button class="ctrl-btn active" id="playPauseBtn" type="button" onclick="togglePlay()">⏸ Pause</button>
+            <button class="ctrl-btn" type="button" onclick="nextStep()">Step ▶</button>
+            <button class="ctrl-btn active" id="loopBtn" type="button" onclick="toggleLoop()">🔁 GIF Loop: ON</button>
+            <select id="speedSelect" style="width:auto; padding:5px 8px; font-size:0.78rem;" onchange="updateSpeed()">
+              <option value="0.6">0.6x</option>
+              <option value="1" selected>1.0x</option>
+              <option value="1.8">1.8x</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="steps-bar" id="stepsBar">
+          <div class="step-pill active" onclick="jumpToStep(0)"><strong>1. Input</strong><span>Anonymization</span></div>
+          <div class="step-pill" onclick="jumpToStep(1)"><strong>2. Encoding</strong><span>Tokens + MinMax</span></div>
+          <div class="step-pill" onclick="jumpToStep(2)"><strong>3. Branches</strong><span>DistilBERT &amp; MLP</span></div>
+          <div class="step-pill" onclick="jumpToStep(3)"><strong>4. Projection</strong><span>64d + 16d</span></div>
+          <div class="step-pill" onclick="jumpToStep(4)"><strong>5. Fusion</strong><span>Concat 80 → 32</span></div>
+          <div class="step-pill" onclick="jumpToStep(5)"><strong>6. Output</strong><span>Sigmoid &amp; Verdict</span></div>
+        </div>
+
+        <div class="svg-wrap">
+          <svg id="netSvg" viewBox="0 0 1120 530" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <filter id="glowCyan" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="3.5" result="blur" />
+                <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+              </filter>
+              <filter id="glowAmber" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="3.5" result="blur" />
+                <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+              </filter>
+              <filter id="glowViolet" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="4" result="blur" />
+                <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+              </filter>
+            </defs>
+
+            <!-- Background branch regions (monochrome containers so only nodes and flow pop in color) -->
+            <rect x="195" y="18" width="525" height="196" rx="14" fill="#090909" stroke="#262626" stroke-dasharray="5 5" />
+            <text x="212" y="40" fill="#a3a3a3" font-size="12" font-weight="700" letter-spacing="0.06em">TEXTUAL BRANCH (DISTILBERT)</text>
+
+            <rect x="195" y="232" width="525" height="278" rx="14" fill="#090909" stroke="#262626" stroke-dasharray="5 5" />
+            <text x="212" y="254" fill="#a3a3a3" font-size="12" font-weight="700" letter-spacing="0.06em">NUMERICAL BRANCH (TABULAR MLP)</text>
+
+            <rect x="742" y="80" width="360" height="360" rx="14" fill="#090909" stroke="#262626" stroke-dasharray="5 5" />
+            <text x="760" y="104" fill="#a3a3a3" font-size="12" font-weight="700" letter-spacing="0.06em">MULTIMODAL FUSION HEAD</text>
+
+            <!-- Static edges & nodes populated by JS -->
+            <g id="edgesLayer"></g>
+            <g id="pulsesLayer"></g>
+            <g id="nodesLayer"></g>
+          </svg>
+        </div>
+
+        <div class="step-banner">
+          <div class="explain" id="stepExplain">
+            <strong>Step 1:</strong> Preparing anonymized input...
+          </div>
+          <div class="verdict-pill verdict-benign" id="verdictPill">WAITING</div>
+        </div>
+      </div>
+
+      <div class="inspect-grid">
+        <div class="card">
+          <h2>Anonymized Text &amp; Tokens (DistilBERT)</h2>
+          <div class="mono-box" id="formattedTextBox">—</div>
+          <div class="token-list" id="tokenList"></div>
+        </div>
+
+        <div class="card">
+          <h2>26 Numerical Features (MinMax [0..1])</h2>
+          <div class="feat-bars" id="featureBars"></div>
+        </div>
+
+        <div class="card">
+          <h2>Holdout Evaluation (artifacts/v1)</h2>
+          <div class="metrics-kpis" id="metricsKpis">
+            <div class="kpi"><span>Accuracy (20k test)</span><strong id="mAcc">—</strong></div>
+            <div class="kpi"><span>F1-Score</span><strong id="mF1">—</strong></div>
+            <div class="kpi"><span>Precision</span><strong id="mPrec">—</strong></div>
+            <div class="kpi"><span>ROC-AUC</span><strong id="mAuc">—</strong></div>
+          </div>
+          <table class="cm-table" id="cmTable">
+            <thead>
+              <tr><th>Actual \ Pred</th><th>BENIGN</th><th>MALICIOUS</th></tr>
+            </thead>
+            <tbody>
+              <tr><th>BENIGN</th><td class="cm-diag" id="cm00">—</td><td class="cm-err" id="cm01">—</td></tr>
+              <tr><th>MALICIOUS</th><td class="cm-err" id="cm10">—</td><td class="cm-diag" id="cm11">—</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const PRESETS = {
+      benign: {
+        domain: "google.com",
+        DNSRecordType: "A",
+        TLD: "com",
+        CountryCode: "US",
+        RegisteredCountry: "US",
+        RegisteredOrg: "GOOGLE",
+        ASN: 15169,
+        HttpResponseCode: 4,
+        CreationDate: 3,
+        LastUpdateDate: 2,
+        DomainLength: 10,
+        Entropy: 2.8,
+        ConsoantRatio: 0.5,
+        VowelRatio: 0.4,
+        ConsoantSequence: 2,
+        VowelSequence: 2,
+        DomainInAlexaDB: true,
+        MXDnsResponse: true,
+        TXTDnsResponse: true,
+        HasSPFInfo: true,
+        HasDkimInfo: true,
+        HasDmarcInfo: true,
+        IpReputation: false,
+        DomainReputation: false,
+        CommonPorts: true,
+      },
+      phishing: {
+        domain: "x9kqrtplmnbvcxzsdfghjklmnpqrstvwxyz12secureloginverifyaccountportalbillingupdate99confirm.online",
+        DNSRecordType: "A",
+        TLD: "online",
+        CountryCode: "unknown",
+        RegisteredCountry: "unknown",
+        RegisteredOrg: "SERVEPATH-BLK2",
+        ASN: -1,
+        HttpResponseCode: 0,
+        CreationDate: 0,
+        LastUpdateDate: 0,
+        DomainLength: 97,
+        Entropy: 4.5,
+        ConsoantRatio: 0.7,
+        VowelRatio: 0.2,
+        ConsoantSequence: 20,
+        VowelSequence: 2,
+        DomainInAlexaDB: false,
+        MXDnsResponse: false,
+        TXTDnsResponse: false,
+        HasSPFInfo: false,
+        HasDkimInfo: false,
+        HasDmarcInfo: false,
+        IpReputation: false,
+        DomainReputation: false,
+        CommonPorts: false,
+      },
+      dga: {
+        domain: "xkqrzptlmnvwbcdfghjklmnpqrstvwxyzbcdfghjklmnpqrstvwxyz89a1b2c3d4e5f6g7h8j9k0lmnopqrstuvwxz.top",
+        DNSRecordType: "A",
+        TLD: "top",
+        CountryCode: "CN",
+        RegisteredCountry: "CN",
+        RegisteredOrg: "ALICLOUD-HK",
+        ASN: 45102,
+        HttpResponseCode: 0,
+        CreationDate: 0,
+        LastUpdateDate: 0,
+        DomainLength: 94,
+        Entropy: 4.7,
+        ConsoantRatio: 0.75,
+        VowelRatio: 0.1,
+        ConsoantSequence: 30,
+        VowelSequence: 1,
+        DomainInAlexaDB: false,
+        MXDnsResponse: false,
+        TXTDnsResponse: false,
+        HasSPFInfo: false,
+        HasDkimInfo: false,
+        HasDmarcInfo: false,
+        IpReputation: true,
+        DomainReputation: true,
+        CommonPorts: false,
+      },
+      anonymous: {
+        domain: "",
+        DNSRecordType: "A",
+        TLD: "com.br",
+        CountryCode: "BR",
+        RegisteredCountry: "BR",
+        RegisteredOrg: "CLOUDFLARENET",
+        ASN: 13335,
+        HttpResponseCode: 4,
+        CreationDate: 3,
+        LastUpdateDate: 2,
+        DomainLength: 19,
+        Entropy: 3,
+        ConsoantRatio: 0.5,
+        VowelRatio: 0.3,
+        ConsoantSequence: 2,
+        VowelSequence: 2,
+        DomainInAlexaDB: true,
+        MXDnsResponse: true,
+        TXTDnsResponse: false,
+        HasSPFInfo: true,
+        HasDkimInfo: false,
+        HasDmarcInfo: false,
+        IpReputation: false,
+        DomainReputation: false,
+        CommonPorts: true,
+      },
+    };
+
+    const STEP_DESCRIPTIONS = [
+      "<strong>Step 1 — Edge Anonymization:</strong> If a raw domain is provided, lexical metrics are computed in RAM and discarded; <code>Domain</code> and <code>Ip</code> never enter the Transformer.",
+      "<strong>Step 2 — Tokenization &amp; Scaling:</strong> Textual DNS metadata becomes WordPiece tokens (<code>max_length=48</code>) while all 26 numerical features are MinMax-scaled to <code>[0, 1]</code>.",
+      "<strong>Step 3 — Parallel Branches:</strong> Above, <strong>DistilBERT</strong> runs 6 self-attention layers; below, the signal traverses the <strong>Tabular MLP</strong> (<code>26 → 64 → 32 → 16</code>).",
+      "<strong>Step 4 — Latent Projections:</strong> The <code>[CLS] (768d)</code> embedding projects to <code>64</code> ReLU units, while the MLP converges to <code>16</code> ReLU units.",
+      "<strong>Step 5 — Multimodal Fusion:</strong> Both representations concatenate into <code>80</code> dimensions (<code>64 + 16</code>) and pass through <code>Dense(32, ReLU)</code> + <code>Dropout(0.2)</code>.",
+      "<strong>Step 6 — Sigmoid Decision:</strong> The final neuron computes <code>P(MALICIOUS)</code> in 0..1; probabilities <code>≥ 0.50</code> are classified as <strong>MALICIOUS</strong>.",
+    ];
+
+    // Architectural layout coordinates in SVG (1120 x 530)
+    const LAYOUT = {
+      inputBox: { x: 24, y: 185, w: 148, h: 150 },
+      tokLayer: makeColumn(238, [86, 114, 142, 170, 198], 9, "text", "Tokens"),
+      bertLayer: makeColumn(380, [78, 106, 134, 162, 190], 11, "text", "DistilBERT"),
+      clsNode: [{ x: 515, y: 134, r: 17, branch: "text", label: "[CLS] 768" }],
+      textProj: makeColumn(650, [84, 109, 134, 159, 184], 9, "text", "Dense 64"),
+
+      numIn: makeColumn(238, linspace(276, 488, 10), 6.5, "num", "26 Features"),
+      numH1: makeColumn(365, linspace(284, 480, 8), 7.5, "num", "Dense 64"),
+      numH2: makeColumn(505, linspace(302, 462, 6), 8.5, "num", "Dense 32"),
+      numH3: makeColumn(650, linspace(326, 438, 4), 9.5, "num", "Dense 16"),
+
+      fusionConcat: makeColumn(790, linspace(165, 365, 6), 10, "fusion", "Concat 80"),
+      fusionDense: makeColumn(910, linspace(195, 335, 4), 10.5, "fusion", "Dense 32"),
+      outputNode: [{ x: 1035, y: 265, r: 22, branch: "output", label: "Sigmoid" }],
+    };
+
+    function linspace(a, b, n) {
+      if (n === 1) return [(a + b) / 2];
+      return Array.from({ length: n }, (_, i) => a + (i * (b - a)) / (n - 1));
+    }
+
+    function makeColumn(x, ys, r, branch, title) {
+      return ys.map((y, idx) => ({ x, y, r, branch, title, idx }));
+    }
+
+    const EDGES = [];
+    function connectAll(src, dst, stage, branch) {
+      for (const a of src) {
+        for (const b of dst) {
+          EDGES.push({ x1: a.x, y1: a.y, x2: b.x, y2: b.y, stage, branch });
+        }
+      }
+    }
+
+    // Build static connection graph
+    const inputCenterText = [{ x: 172, y: 222 }];
+    const inputCenterNum = [{ x: 172, y: 300 }];
+    connectAll(inputCenterText, LAYOUT.tokLayer, 1, "text");
+    connectAll(LAYOUT.tokLayer, LAYOUT.bertLayer, 2, "text");
+    connectAll(LAYOUT.bertLayer, LAYOUT.clsNode, 2, "text");
+    connectAll(LAYOUT.clsNode, LAYOUT.textProj, 3, "text");
+
+    connectAll(inputCenterNum, LAYOUT.numIn, 1, "num");
+    connectAll(LAYOUT.numIn, LAYOUT.numH1, 2, "num");
+    connectAll(LAYOUT.numH1, LAYOUT.numH2, 2, "num");
+    connectAll(LAYOUT.numH2, LAYOUT.numH3, 3, "num");
+
+    connectAll(LAYOUT.textProj, LAYOUT.fusionConcat.slice(0, 4), 4, "text");
+    connectAll(LAYOUT.numH3, LAYOUT.fusionConcat.slice(2, 6), 4, "num");
+    connectAll(LAYOUT.fusionConcat, LAYOUT.fusionDense, 4, "fusion");
+    connectAll(LAYOUT.fusionDense, LAYOUT.outputNode, 5, "output");
+
+    let currentTrace = null;
+    let currentStep = 0;
+    let stepProgress = 0;
+    let isPlaying = true;
+    let loopMode = true;
+    let speed = 1.0;
+    let lastTs = null;
+    let apiOnline = false;
+
+    function buildSvgStatic() {
+      const edgesLayer = document.getElementById("edgesLayer");
+      const nodesLayer = document.getElementById("nodesLayer");
+      edgesLayer.innerHTML = "";
+      nodesLayer.innerHTML = "";
+
+      for (const [idx, e] of EDGES.entries()) {
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        line.setAttribute("x1", e.x1);
+        line.setAttribute("y1", e.y1);
+        line.setAttribute("x2", e.x2);
+        line.setAttribute("y2", e.y2);
+        line.setAttribute("stroke", "#242424");
+        line.setAttribute("stroke-width", "1.1");
+        line.setAttribute("opacity", "0.75");
+        line.dataset.stage = e.stage;
+        line.dataset.branch = e.branch;
+        line.id = `edge-${idx}`;
+        edgesLayer.appendChild(line);
+      }
+
+      // Input Box (Stage 0) - monochrome box
+      const gIn = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      gIn.id = "inputBoxGroup";
+      gIn.innerHTML = `
+        <rect x="20" y="178" width="152" height="164" rx="12" fill="#0d0d0d" stroke="#525252" stroke-width="1.6"/>
+        <text x="96" y="202" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="700">DNS INPUT</text>
+        <text id="svgInputDomain" x="96" y="224" text-anchor="middle" fill="#e5e5e5" font-size="10.5">google.com</text>
+        <rect x="32" y="238" width="128" height="24" rx="6" fill="#171717" stroke="#404040"/>
+        <text x="96" y="254" text-anchor="middle" fill="#d4d4d4" font-size="9.5" font-weight="600">Domain/IP omitted</text>
+        <text id="svgInputMeta" x="96" y="282" text-anchor="middle" fill="#a3a3a3" font-size="9.5">record: A | tld: com</text>
+        <text x="96" y="302" text-anchor="middle" fill="#d4d4d4" font-size="9.5">+ 26 numerical features</text>
+        <text id="svgInputAnonNote" x="96" y="324" text-anchor="middle" fill="#737373" font-size="8.5">Lexical extracted in RAM</text>
+      `;
+      nodesLayer.appendChild(gIn);
+
+      const columns = [
+        { nodes: LAYOUT.tokLayer, label: "WordPiece", sub: "max_len=48", y: 214, stage: 1 },
+        { nodes: LAYOUT.bertLayer, label: "DistilBERT", sub: "6 layers", y: 214, stage: 2 },
+        { nodes: LAYOUT.clsNode, label: "[CLS]", sub: "768d", y: 214, stage: 2 },
+        { nodes: LAYOUT.textProj, label: "text_proj", sub: "64d ReLU", y: 214, stage: 3 },
+        { nodes: LAYOUT.numIn, label: "MinMax", sub: "26d [0..1]", y: 504, stage: 1 },
+        { nodes: LAYOUT.numH1, label: "MLP 1", sub: "64d ReLU", y: 504, stage: 2 },
+        { nodes: LAYOUT.numH2, label: "MLP 2", sub: "32d ReLU", y: 504, stage: 2 },
+        { nodes: LAYOUT.numH3, label: "MLP 3", sub: "16d ReLU", y: 504, stage: 3 },
+        { nodes: LAYOUT.fusionConcat, label: "Concat", sub: "80d (64+16)", y: 406, stage: 4 },
+        { nodes: LAYOUT.fusionDense, label: "Fusion", sub: "32d ReLU", y: 406, stage: 4 },
+        { nodes: LAYOUT.outputNode, label: "Output", sub: "Sigmoid", y: 318, stage: 5 },
+      ];
+
+      for (const col of columns) {
+        for (const n of col.nodes) {
+          const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          c.setAttribute("cx", n.x);
+          c.setAttribute("cy", n.y);
+          c.setAttribute("r", n.r);
+          c.setAttribute("fill", "#0a0a0a");
+          c.setAttribute("stroke", branchColor(n.branch, 0.45));
+          c.setAttribute("stroke-width", "1.6");
+          c.classList.add("net-node");
+          c.dataset.branch = n.branch;
+          c.dataset.stage = col.stage;
+          c.dataset.idx = n.idx ?? 0;
+          nodesLayer.appendChild(c);
+        }
+        const x0 = col.nodes[0].x;
+        const t1 = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        t1.setAttribute("x", x0);
+        t1.setAttribute("y", col.y - 11);
+        t1.setAttribute("text-anchor", "middle");
+        t1.setAttribute("fill", "#d4d4d4");
+        t1.setAttribute("font-size", "10.5");
+        t1.setAttribute("font-weight", "700");
+        t1.textContent = col.label;
+        nodesLayer.appendChild(t1);
+
+        const t2 = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        t2.setAttribute("x", x0);
+        t2.setAttribute("y", col.y + 1);
+        t2.setAttribute("text-anchor", "middle");
+        t2.setAttribute("fill", "#737373");
+        t2.setAttribute("font-size", "9");
+        t2.textContent = col.sub;
+        nodesLayer.appendChild(t2);
+      }
+
+      // Probability readout near output node
+      const outText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      outText.id = "svgOutProb";
+      outText.setAttribute("x", "1035");
+      outText.setAttribute("y", "269");
+      outText.setAttribute("text-anchor", "middle");
+      outText.setAttribute("fill", "#ffffff");
+      outText.setAttribute("font-size", "10.5");
+      outText.setAttribute("font-weight", "800");
+      outText.textContent = "—";
+      nodesLayer.appendChild(outText);
+
+      const outLabel = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      outLabel.id = "svgOutLabel";
+      outLabel.setAttribute("x", "1035");
+      outLabel.setAttribute("y", "228");
+      outLabel.setAttribute("text-anchor", "middle");
+      outLabel.setAttribute("fill", "#a3a3a3");
+      outLabel.setAttribute("font-size", "12");
+      outLabel.setAttribute("font-weight", "800");
+      outLabel.textContent = "WAITING";
+      nodesLayer.appendChild(outLabel);
+    }
+
+    function branchColor(branch, alpha = 1) {
+      const rgb = {
+        text: "56, 189, 248",
+        num: "245, 158, 11",
+        fusion: "167, 139, 250",
+        output: getVerdictRgb(),
+      }[branch] || "148, 163, 184";
+      return `rgba(${rgb}, ${alpha})`;
+    }
+
+    function getVerdictRgb() {
+      if (!currentTrace) return "167, 139, 250";
+      return currentTrace.prediction.class_id === 1 ? "244, 63, 94" : "16, 185, 129";
+    }
+
+    function renderNetworkState() {
+      const stepPills = document.querySelectorAll(".step-pill");
+      stepPills.forEach((pill, i) => {
+        pill.classList.toggle("active", i === currentStep);
+        pill.classList.toggle("done", i < currentStep);
+      });
+
+      document.getElementById("stepExplain").innerHTML = STEP_DESCRIPTIONS[currentStep];
+
+      // Update edges glow for active/completed stages
+      const edgeEls = document.querySelectorAll("#edgesLayer line");
+      edgeEls.forEach((el) => {
+        const st = Number(el.dataset.stage);
+        const br = el.dataset.branch;
+        if (st === currentStep) {
+          el.setAttribute("stroke", branchColor(br, 0.72));
+          el.setAttribute("stroke-width", "1.65");
+        } else if (st < currentStep) {
+          el.setAttribute("stroke", branchColor(br, 0.3));
+          el.setAttribute("stroke-width", "1.2");
+        } else {
+          el.setAttribute("stroke", "#242424");
+          el.setAttribute("stroke-width", "1.0");
+        }
+      });
+
+      // Update node intensities
+      const scaledVals = currentTrace ? Object.values(currentTrace.scaled_numerical) : [];
+      const prob = currentTrace ? currentTrace.prediction.probability : 0.0;
+
+      document.querySelectorAll(".net-node").forEach((node) => {
+        const st = Number(node.dataset.stage);
+        const br = node.dataset.branch;
+        const idx = Number(node.dataset.idx || 0);
+        const active = currentStep >= st;
+
+        let intensity = 0.25;
+        if (active) {
+          if (br === "num" && st === 1 && scaledVals.length) {
+            const mappedIdx = Math.min(scaledVals.length - 1, Math.floor((idx / 10) * scaledVals.length));
+            intensity = 0.3 + 0.7 * scaledVals[mappedIdx];
+          } else if (br === "output") {
+            intensity = 0.45 + 0.55 * prob;
+          } else {
+            intensity = st === currentStep ? 0.95 : 0.55;
+          }
+        }
+
+        node.setAttribute("fill", active ? branchColor(br, 0.18 + 0.55 * intensity) : "#0a0a0a");
+        node.setAttribute("stroke", branchColor(br, active ? 0.95 : 0.35));
+        if (st === currentStep) {
+          const filterMap = { text: "url(#glowCyan)", num: "url(#glowAmber)", fusion: "url(#glowViolet)", output: "url(#glowViolet)" };
+          node.setAttribute("filter", filterMap[br] || "");
+        } else {
+          node.removeAttribute("filter");
+        }
+      });
+
+      // Moving pulses along active stage edges
+      const pulsesLayer = document.getElementById("pulsesLayer");
+      pulsesLayer.innerHTML = "";
+      if (currentStep >= 1 && currentStep <= 5) {
+        const activeEdges = EDGES.filter((e) => e.stage === currentStep);
+        const stride = Math.max(1, Math.floor(activeEdges.length / 26));
+        for (let i = 0; i < activeEdges.length; i += stride) {
+          const e = activeEdges[i];
+          const t = (stepProgress + (i % 5) * 0.07) % 1;
+          const px = e.x1 + (e.x2 - e.x1) * t;
+          const py = e.y1 + (e.y2 - e.y1) * t;
+          const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          dot.setAttribute("cx", px);
+          dot.setAttribute("cy", py);
+          dot.setAttribute("r", "3.2");
+          dot.setAttribute("fill", branchColor(e.branch, 0.95));
+          pulsesLayer.appendChild(dot);
+        }
+      }
+
+      // Output display at step 5 (6th step)
+      const outProb = document.getElementById("svgOutProb");
+      const outLabel = document.getElementById("svgOutLabel");
+      const verdictPill = document.getElementById("verdictPill");
+      if (currentTrace && currentStep >= 5) {
+        const pPct = (currentTrace.prediction.probability * 100).toFixed(1) + "%";
+        const isMalign = currentTrace.prediction.class_id === 1;
+        outProb.textContent = pPct;
+        outLabel.textContent = currentTrace.prediction.label;
+        outLabel.setAttribute("fill", isMalign ? "#f43f5e" : "#10b981");
+        verdictPill.textContent = `${currentTrace.prediction.label} • ${pPct} (${currentTrace.latency_ms} ms)`;
+        verdictPill.className = "verdict-pill " + (isMalign ? "verdict-malign" : "verdict-benign");
+      } else if (currentTrace) {
+        outProb.textContent = "...";
+        outLabel.textContent = "PROCESSING";
+        outLabel.setAttribute("fill", "#a3a3a3");
+        verdictPill.textContent = "PROPAGATING LAYERS...";
+        verdictPill.className = "verdict-pill";
+      }
+    }
+
+    function animate(ts) {
+      if (lastTs === null) lastTs = ts;
+      const dt = (ts - lastTs) / 1000;
+      lastTs = ts;
+
+      if (isPlaying && currentTrace) {
+        stepProgress += dt * 0.85 * speed;
+        if (stepProgress >= 1) {
+          stepProgress = 0;
+          if (currentStep < 5) {
+            currentStep += 1;
+          } else if (loopMode) {
+            currentStep = 0;
+          } else {
+            isPlaying = false;
+            updatePlayButton();
+          }
+        }
+        renderNetworkState();
+      }
+      requestAnimationFrame(animate);
+    }
+
+    function collectPayload() {
+      const domainVal = document.getElementById("domain").value.trim();
+      const payload = {
+        domain: domainVal || null,
+        DNSRecordType: document.getElementById("DNSRecordType").value,
+        TLD: domainVal ? null : (document.getElementById("TLD").value.trim() || "com"),
+        CountryCode: document.getElementById("CountryCode").value.trim() || "unknown",
+        RegisteredCountry: document.getElementById("RegisteredCountry").value.trim() || "unknown",
+        RegisteredOrg: document.getElementById("RegisteredOrg").value.trim() || "unknown",
+        ASN: Number(document.getElementById("ASN").value || -1),
+        HttpResponseCode: Number(document.getElementById("HttpResponseCode").value || 0),
+        CreationDate: Number(document.getElementById("CreationDate").value || 0),
+        LastUpdateDate: Number(document.getElementById("LastUpdateDate").value || 0),
+      };
+      if (!domainVal) {
+        payload.DomainLength = Number(document.getElementById("DomainLength").value || 0);
+        payload.Entropy = Number(document.getElementById("Entropy").value || 0);
+        payload.ConsoantRatio = Number(document.getElementById("ConsoantRatio").value || 0);
+        payload.VowelRatio = Number(document.getElementById("VowelRatio").value || 0);
+        payload.ConsoantSequence = Number(document.getElementById("ConsoantSequence").value || 0);
+        payload.VowelSequence = Number(document.getElementById("VowelSequence").value || 0);
+      }
+      for (const id of [
+        "DomainInAlexaDB", "MXDnsResponse", "TXTDnsResponse", "HasSPFInfo",
+        "HasDkimInfo", "HasDmarcInfo", "IpReputation", "DomainReputation", "CommonPorts",
+      ]) {
+        payload[id] = document.getElementById(id).checked;
+      }
+      return payload;
+    }
+
+    function applyPreset(name) {
+      const p = PRESETS[name];
+      if (!p) return;
+      for (const [k, v] of Object.entries(p)) {
+        const el = document.getElementById(k);
+        if (!el) continue;
+        if (el.type === "checkbox") el.checked = Boolean(v);
+        else el.value = v;
+      }
+      runClassification();
+    }
+
+    function renderTraceDetails(trace) {
+      const domainInput = document.getElementById("domain").value.trim();
+      document.getElementById("svgInputDomain").textContent = domainInput
+        ? (domainInput.length > 21 ? domainInput.slice(0, 19) + "…" : domainInput)
+        : "(metadata only)";
+      document.getElementById("svgInputMeta").textContent =
+        `record: ${document.getElementById("DNSRecordType").value} | tld: ${trace.formatted_text.split("tld: ")[1] || "—"}`;
+
+      document.getElementById("formattedTextBox").textContent = trace.formatted_text;
+      const tokEl = document.getElementById("tokenList");
+      tokEl.innerHTML = "";
+      for (const item of trace.tokens) {
+        const span = document.createElement("span");
+        const isSpecial = item.token.startsWith("[") && item.token.endsWith("]");
+        span.className = "tok" + (isSpecial ? " special" : "");
+        span.innerHTML = `${escapeHtml(item.token)} <small>#${item.id}</small>`;
+        tokEl.appendChild(span);
+      }
+
+      const barsEl = document.getElementById("featureBars");
+      barsEl.innerHTML = "";
+      for (const [name, scaled] of Object.entries(trace.scaled_numerical)) {
+        const raw = trace.raw_numerical[name];
+        const row = document.createElement("div");
+        row.className = "feat-row";
+        row.innerHTML = `
+          <div class="feat-head">
+            <span>${escapeHtml(name)}</span>
+            <span>${raw} → ${(scaled * 100).toFixed(0)}%</span>
+          </div>
+          <div class="bar-bg"><div class="bar-fill" style="width:${Math.max(2, scaled * 100)}%"></div></div>
+        `;
+        barsEl.appendChild(row);
+      }
+    }
+
+    function escapeHtml(text) {
+      return String(text).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    async function runClassification() {
+      const btn = document.getElementById("runBtn");
+      btn.disabled = true;
+      btn.textContent = "Running inference...";
+      const payload = collectPayload();
+
+      try {
+        const res = await fetch("/predict/trace", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        currentTrace = await res.json();
+        setApiStatus(true);
+      } catch (err) {
+        setApiStatus(false);
+        currentTrace = buildOfflineFallbackTrace(payload);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "▶ Classify & Animate Graph";
+      }
+
+      renderTraceDetails(currentTrace);
+      currentStep = 0;
+      stepProgress = 0;
+      isPlaying = true;
+      updatePlayButton();
+      renderNetworkState();
+    }
+
+    function buildOfflineFallbackTrace(payload) {
+      const text = `record: ${payload.DNSRecordType} | country: ${payload.CountryCode} | reg_country: ${payload.RegisteredCountry} | org: ${payload.RegisteredOrg} | tld: ${payload.TLD}`;
+      const prob = payload.DomainInAlexaDB ? 0.04 : 0.91;
+      const tokens = ["[CLS]", ...text.toLowerCase().split(/\s+/).slice(0, 18), "[SEP]"].map((t, i) => ({ token: t, id: 1000 + i }));
+      return {
+        prediction: { class_id: prob >= 0.5 ? 1 : 0, label: prob >= 0.5 ? "MALICIOUS" : "BENIGN", probability: prob, threshold: 0.5 },
+        latency_ms: 0.0,
+        formatted_text: text + " (offline simulation — start FastAPI server for live inference)",
+        tokens,
+        raw_numerical: { ASN: payload.ASN, DomainLength: payload.DomainLength || (payload.domain || "").length, Entropy: payload.Entropy || 3.2, DomainInAlexaDB: payload.DomainInAlexaDB ? 1 : 0 },
+        scaled_numerical: { ASN: 0.2, DomainLength: 0.35, Entropy: 0.64, DomainInAlexaDB: payload.DomainInAlexaDB ? 1 : 0 },
+      };
+    }
+
+    function setApiStatus(online) {
+      apiOnline = online;
+      const dot = document.getElementById("statusDot");
+      const txt = document.getElementById("statusText");
+      dot.className = "dot" + (online ? "" : " offline");
+      txt.textContent = online ? "Live Model Connected" : "Offline (Visual Simulation)";
+    }
+
+    async function loadHealthAndMetrics() {
+      try {
+        const [hRes, mRes] = await Promise.all([fetch("/health"), fetch("/metrics")]);
+        if (hRes.ok) {
+          const h = await hRes.json();
+          setApiStatus(true);
+          document.getElementById("backboneBadge").textContent = `${h.backbone} (${h.backend})`;
+        }
+        if (mRes.ok) {
+          const m = await mRes.json();
+          document.getElementById("mAcc").textContent = (m.accuracy * 100).toFixed(2) + "%";
+          document.getElementById("mF1").textContent = (m.f1 * 100).toFixed(2) + "%";
+          document.getElementById("mPrec").textContent = (m.precision * 100).toFixed(2) + "%";
+          document.getElementById("mAuc").textContent = m.roc_auc ? m.roc_auc.toFixed(4) : "—";
+          if (m.confusion_matrix) {
+            document.getElementById("cm00").textContent = m.confusion_matrix[0][0];
+            document.getElementById("cm01").textContent = m.confusion_matrix[0][1];
+            document.getElementById("cm10").textContent = m.confusion_matrix[1][0];
+            document.getElementById("cm11").textContent = m.confusion_matrix[1][1];
+          }
+        }
+      } catch (_) {
+        setApiStatus(false);
+      }
+    }
+
+    function updatePlayButton() {
+      const btn = document.getElementById("playPauseBtn");
+      btn.textContent = isPlaying ? "⏸ Pause" : "▶ Resume";
+      btn.classList.toggle("active", isPlaying);
+    }
+    function togglePlay() {
+      if (!isPlaying && currentStep === 5 && !loopMode) {
+        currentStep = 0;
+        stepProgress = 0;
+      }
+      isPlaying = !isPlaying;
+      updatePlayButton();
+    }
+    function toggleLoop() {
+      loopMode = !loopMode;
+      const btn = document.getElementById("loopBtn");
+      btn.textContent = loopMode ? "🔁 GIF Loop: ON" : "🔁 GIF Loop: OFF";
+      btn.classList.toggle("active", loopMode);
+    }
+    function updateSpeed() { speed = Number(document.getElementById("speedSelect").value); }
+    function jumpToStep(step) { currentStep = step; stepProgress = 0.2; renderNetworkState(); }
+    function prevStep() { isPlaying = false; updatePlayButton(); jumpToStep(Math.max(0, currentStep - 1)); }
+    function nextStep() { isPlaying = false; updatePlayButton(); jumpToStep(Math.min(5, currentStep + 1)); }
+
+    buildSvgStatic();
+    loadHealthAndMetrics();
+    runClassification();
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
